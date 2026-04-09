@@ -1,0 +1,492 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parkinson's Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* Global Reset & Base Styles */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e0f2f7 0%, #c5e1a5 100%); /* Softer, calming gradient */
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+
+        /* Custom Scrollbar for Webkit Browsers */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #a78bfa; /* Light purple */
+            border-radius: 10px;
+            border: 2px solid #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b5cf6; /* Deeper purple */
+        }
+
+        /* Header Styling */
+        header {
+            background: linear-gradient(90deg, #4a00e0 0%, #8e2de2 100%); /* Deep purple gradient */
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        header .title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 0.05rem;
+        }
+
+        .btn-home {
+            background-color: rgba(255, 255, 255, 0.2); /* Semi-transparent white */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            text-decoration: none; /* Remove underline for links */
+        }
+        .btn-home:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Main Content Area */
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 3rem 2rem;
+            background: linear-gradient(to bottom right, #6a0dad, #8a2be2); /* Main background gradient */
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Abstract background elements for main */
+        main::before, main::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+        }
+        main::before {
+            width: 400px;
+            height: 400px;
+            top: -100px;
+            left: -150px;
+            animation: float1 15s infinite ease-in-out;
+        }
+        main::after {
+            width: 500px;
+            height: 500px;
+            bottom: -100px;
+            right: -200px;
+            animation: float2 18s infinite ease-in-out;
+        }
+
+        @keyframes float1 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(20px, 30px) rotate(10deg); }
+        }
+        @keyframes float2 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-30px, -20px) rotate(-15deg); }
+        }
+
+        /* Quiz Container */
+        .quiz-container {
+            background-color: rgba(255, 255, 255, 0.98);
+            border-radius: 2rem;
+            padding: 3rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+            max-width: 900px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            animation: fadeInScale 0.8s ease-out forwards;
+        }
+
+        .quiz-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1.8rem;
+            background: linear-gradient(90deg, #6a0dad, #8a2be2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-bottom: 3px solid #e9d5ff;
+            padding-bottom: 0.8rem;
+            text-align: center;
+        }
+
+        .question-page {
+            display: none; /* Hidden by default */
+        }
+        .question-page.active {
+            display: block; /* Show active page */
+        }
+
+        .question-group-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #4a00e0;
+            margin-top: 2rem;
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .question-item {
+            margin-bottom: 1.5rem;
+            background-color: #f9fafb;
+            padding: 1.2rem 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.8rem;
+        }
+
+        .options-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .option-label {
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            background-color: #e9d5ff; /* Light purple for options */
+            color: #6a0dad; /* Dark purple text */
+            padding: 0.7rem 1.2rem;
+            border-radius: 50px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .option-label:hover {
+            background-color: #d8b4fe; /* Slightly darker purple on hover */
+        }
+
+        .option-input {
+            appearance: none; /* Hide default radio button */
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .option-input:checked + .option-label {
+            background-color: #8a2be2; /* Vibrant purple when checked */
+            color: white;
+            border-color: #4a00e0; /* Darker border when checked */
+            box-shadow: 0 4px 10px rgba(138, 43, 226, 0.3);
+            transform: scale(1.05); /* Slight pop effect */
+        }
+
+        /* Navigation Buttons */
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2.5rem;
+            gap: 1rem; /* Space between buttons */
+        }
+
+        .btn-nav {
+            background: linear-gradient(90deg, #6a0dad, #8a2de2);
+            color: white;
+            padding: 0.9rem 2rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+            text-decoration: none;
+            border: none; /* Remove default button border */
+            cursor: pointer;
+            flex-grow: 1; /* Allow buttons to grow and fill space */
+            text-align: center; /* Center text in button */
+        }
+        .btn-nav:hover {
+            background: linear-gradient(90deg, #4a00e0, #6a11cb);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        .btn-nav:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .btn-submit {
+            background: linear-gradient(90deg, #22c55e 0%, #17a2b8 100%); /* Green-cyan gradient */
+            color: white;
+            padding: 0.9rem 2rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            flex-grow: 1;
+            text-align: center;
+        }
+        .btn-submit:hover {
+            background: linear-gradient(90deg, #16a34a 0%, #138496 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        .btn-submit:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Footer */
+        footer {
+            background-color: #2d3748; /* Darker gray */
+            color: #cbd5e0; /* Lighter text */
+            padding: 2rem 1rem;
+            text-align: center;
+            font-size: 0.9rem;
+            margin-top: auto;
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Animations */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes float1 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(20px, 30px) rotate(10deg); }
+        }
+        @keyframes float2 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-30px, -20px) rotate(-15deg); }
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            header {
+                padding: 1rem 1.5rem;
+            }
+            header .title {
+                font-size: 1.5rem;
+            }
+            .btn-home {
+                padding: 0.6rem 1.2rem;
+                font-size: 0.9rem;
+            }
+            main {
+                padding: 2rem 1rem;
+            }
+            .quiz-container {
+                padding: 2rem;
+                border-radius: 1.5rem;
+            }
+            .quiz-title {
+                font-size: 2rem;
+                margin-bottom: 1.5rem;
+            }
+            .question-group-title {
+                font-size: 1.5rem;
+                margin-top: 1.5rem;
+                margin-bottom: 1rem;
+            }
+            .question-item {
+                padding: 1rem 1.2rem;
+                margin-bottom: 1rem;
+            }
+            .question-text {
+                font-size: 1rem;
+                margin-bottom: 0.6rem;
+            }
+            .option-label {
+                padding: 0.6rem 1rem;
+                font-size: 0.9rem;
+            }
+            .navigation-buttons {
+                flex-direction: column;
+                gap: 0.8rem;
+            }
+            .btn-nav, .btn-submit {
+                width: 100%;
+                font-size: 1rem;
+                padding: 0.8rem 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            header .title {
+                font-size: 1.3rem;
+            }
+            .quiz-title {
+                font-size: 1.8rem;
+            }
+            .question-group-title {
+                font-size: 1.3rem;
+            }
+            .question-text {
+                font-size: 0.95rem;
+            }
+            .option-label {
+                padding: 0.5rem 0.8rem;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <header>
+        <div class="title">Parkinson's Quiz</div>
+        <a href="{% url 'home' %}" class="btn-home">Back to Home</a>
+    </header>
+
+    <main>
+        <div class="quiz-container">
+            <h1 class="quiz-title">Parkinson's Assessment Quiz</h1>
+            <form id="quizForm" method="post" action="{% url 'quiz_result' %}">
+                {% csrf_token %}
+
+                {# FIXED LINE BELOW: Changed to unpack only one variable as 'question_pages' is a list of lists #}
+                {% for questions_on_page in question_pages %}
+                    <div class="question-page {% if forloop.first %}active{% endif %}" id="page-{{ forloop.counter }}">
+                        <h2 class="question-group-title">Section {{ forloop.counter }}</h2>
+                        {% for question in questions_on_page %}
+                            <div class="question-item">
+                                <p class="question-text">{{ forloop.parentloop.counter0|add:forloop.counter }}. {{ question.question_text }}</p>
+                                <div class="options-container">
+                                    {% for option in option_choices %}
+                                        <input type="radio" id="{{ question.name }}-{{ forloop.counter }}" name="{{ question.name }}" value="{{ option }}" class="option-input" required>
+                                        <label for="{{ question.name }}-{{ forloop.counter }}" class="option-label">
+                                            {{ option }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <div class="navigation-buttons">
+                    <button type="button" id="prevBtn" class="btn-nav" disabled>Previous</button>
+                    <button type="button" id="nextBtn" class="btn-nav">Next</button>
+                    <button type="submit" id="submitBtn" class="btn-submit" style="display: none;">Submit Assessment</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer>
+        &copy; 2024 ParkPredict. All rights reserved.
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const quizForm = document.getElementById('quizForm');
+            const questionPages = document.querySelectorAll('.question-page');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            let currentPage = 0;
+
+            function showPage(index) {
+                questionPages.forEach((page, i) => {
+                    page.classList.toggle('active', i === index);
+                });
+                updateNavigationButtons();
+            }
+
+            function updateNavigationButtons() {
+                prevBtn.disabled = currentPage === 0;
+                nextBtn.disabled = currentPage === questionPages.length - 1;
+                if (currentPage === questionPages.length - 1) {
+                    submitBtn.style.display = 'block';
+                    nextBtn.style.display = 'none'; // Hide next button on last page
+                } else {
+                    submitBtn.style.display = 'none';
+                    nextBtn.style.display = 'block';
+                }
+            }
+
+            prevBtn.addEventListener('click', () => {
+                if (currentPage > 0) {
+                    currentPage--;
+                    showPage(currentPage);
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                // Validate current page before moving to next
+                const currentQuestions = questionPages[currentPage].querySelectorAll('.question-item');
+                let allAnswered = true;
+                currentQuestions.forEach(item => {
+                    const questionName = item.querySelector('input[type="radio"]').name;
+                    const answered = document.querySelector(`input[name="${questionName}"]:checked`);
+                    if (!answered) {
+                        allAnswered = false;
+                    }
+                });
+
+                if (!allAnswered) {
+                    alert('Please answer all questions on this page before proceeding.');
+                    return;
+                }
+
+                if (currentPage < questionPages.length - 1) {
+                    currentPage++;
+                    showPage(currentPage);
+                }
+            });
+
+            // Initial display
+            showPage(currentPage);
+        });
+    </script>
+</body>
+</html>

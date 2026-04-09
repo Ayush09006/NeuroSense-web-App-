@@ -1,0 +1,308 @@
+{% extends 'detection_app/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+  .about-page-container {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f172a;
+    min-height: calc(100vh - 80px);
+    position: relative;
+    overflow: hidden;
+    padding: 4rem 1rem;
+    background: #f0f7ff;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 40%);
+  }
+
+  .bg-nodes {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='400' height='400' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='%233b82f6' stroke-width='1' opacity='0.15'%3E%3Cline x1='50' y1='50' x2='250' y2='150'/%3E%3Cline x1='250' y1='150' x2='350' y2='80'/%3E%3Cline x1='50' y1='50' x2='120' y2='300'/%3E%3Cline x1='120' y1='300' x2='250' y2='150'/%3E%3Ccircle cx='50' cy='50' r='4' fill='%233b82f6'/%3E%3Ccircle cx='250' cy='150' r='6' fill='%236366f1'/%3E%3Ccircle cx='350' cy='80' r='3' fill='%2338bdf8'/%3E%3Ccircle cx='120' cy='300' r='5' fill='%238b5cf6'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 400px;
+  }
+
+  .content-wrapper {
+    position: relative;
+    z-index: 10;
+    max-width: 1000px;
+    margin: 0 auto;
+    animation: slideFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) ease-out forwards;
+  }
+
+  @keyframes slideFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .header-section {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .main-title {
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: #020617;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(90deg, #1e293b, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    font-size: 1.25rem;
+    color: #475569;
+    max-width: 700px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 1.5rem;
+    padding: 3rem;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+    margin-bottom: 3rem;
+  }
+
+  .glass-card h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .glass-card p {
+    font-size: 1.05rem;
+    color: #334155;
+    line-height: 1.7;
+    margin-bottom: 1rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+
+  @media (min-width: 768px) {
+    .features-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .feature-item {
+    background: white;
+    border-radius: 1.25rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    border: 1px solid #f1f5f9;
+    transition: all 0.3s ease;
+    text-align: center;
+  }
+
+  .feature-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.1);
+    border-color: #cbd5e0;
+  }
+
+  .feature-icon-wrapper {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem auto;
+    background: linear-gradient(135deg, #f0fdfa, #e0f2fe);
+  }
+
+  .feature-icon-wrapper svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Specific Icon Colors */
+  .icon-voice {
+    color: #8b5cf6;
+    background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+  }
+
+  .icon-voice svg {
+    color: #7c3aed;
+  }
+
+  .icon-spiral {
+    color: #f59e0b;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  }
+
+  .icon-spiral svg {
+    color: #d97706;
+  }
+
+  .icon-brain {
+    color: #10b981;
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  }
+
+  .icon-brain svg {
+    color: #059669;
+  }
+
+  .feature-item h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 0.75rem;
+  }
+
+  .feature-item p {
+    font-size: 0.95rem;
+    color: #475569;
+    line-height: 1.5;
+  }
+
+  /* SVG Animations using keyframes */
+  @keyframes pulseSubtle {
+
+    0%,
+    100% {
+      transform: scale(1);
+    }
+
+    50% {
+      transform: scale(1.05);
+    }
+  }
+
+  @keyframes floatIcon {
+    0% {
+      transform: translateY(0px);
+    }
+
+    50% {
+      transform: translateY(-4px);
+    }
+
+    100% {
+      transform: translateY(0px);
+    }
+  }
+
+  .feature-item:hover .feature-icon-wrapper svg {
+    animation: floatIcon 2s ease-in-out infinite;
+  }
+</style>
+
+<div class="about-page-container">
+  <div class="bg-nodes"></div>
+
+  <div class="content-wrapper">
+    <div class="header-section">
+      <h1 class="main-title">About Our System</h1>
+      <p class="subtitle">
+        Pioneering early, non-invasive detection of neurological conditions through advanced artificial intelligence and
+        multi-modal analysis.
+      </p>
+    </div>
+
+    <!-- Main Description Card -->
+    <div class="glass-card">
+      <h2>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="28"
+          height="28" class="text-blue-600">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Our Mission & Technology
+      </h2>
+      <p>
+        NeuroSense represents a leap forward in accessible neurological screening. By combining state-of-the-art machine
+        learning models with simple, non-invasive tests, we aim to augment traditional clinical diagnostic processes.
+      </p>
+      <p>
+        Early detection is crucial for managing conditions like Parkinson's disease effectively. Our platform allows
+        individuals and healthcare providers to quickly analyze multiple biographical markers—ranging from fine motor
+        control in handwriting to acoustic variations in speech—providing immediate, data-driven insights.
+      </p>
+      <p>
+        <em>Note: This application is designed as a preliminary screening tool and should always be used in conjunction
+          with professional medical evaluation.</em>
+      </p>
+    </div>
+
+    <!-- Features Area -->
+    <h2 class="text-center text-2xl font-bold text-slate-800 mb-2">Core Analytical Modules</h2>
+    <div class="features-grid">
+
+      <!-- Feature 1: Voice -->
+      <div class="feature-item">
+        <div class="feature-icon-wrapper icon-voice">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <h3>Voice Analysis</h3>
+        <p>Uses deep signal processing to detect micro-tremors, amplitude variations (shimmer), and frequency
+          instability (jitter) indicative of vocal fold stiffness.</p>
+      </div>
+
+      <!-- Feature 2: Spiral -->
+      <div class="feature-item">
+        <div class="feature-icon-wrapper icon-spiral">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+          </svg>
+        </div>
+        <h3>Motor Drawing</h3>
+        <p>Evaluates Archimedean spiral drawings using Convolutional Neural Networks (CNNs) to isolate kinematic
+          features like action tremors and micrographia.</p>
+      </div>
+
+      <!-- Feature 3: Brain MRI -->
+      <div class="feature-item">
+        <div class="feature-icon-wrapper icon-brain">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h3>MRI / Scan Detection</h3>
+        <p>Employs advanced image recognition to analyze neuro-imaging scans, assessing tissue density variations and
+          structural anomalies associated with degeneration.</p>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

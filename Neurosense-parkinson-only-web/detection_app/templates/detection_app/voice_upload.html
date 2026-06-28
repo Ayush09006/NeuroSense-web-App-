@@ -1,0 +1,725 @@
+{% extends 'detection_app/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+  /* CSS Reset for this page to override anything from base if needed */
+  .spiral-page-container {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f172a;
+    min-height: calc(100vh - 80px);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 2rem 1rem;
+  }
+
+  /* Base background reflecting the design */
+  body {
+    background: #f0f7ff;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 40%);
+  }
+
+  /* Try to make the background continuous with the navbar */
+  .navbar {
+    background-color: rgba(255, 255, 255, 0.7) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: none !important;
+  }
+
+  /* Background overlay pattern for network nodes */
+  .bg-nodes {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='400' height='400' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='%233b82f6' stroke-width='1' opacity='0.15'%3E%3Cline x1='50' y1='50' x2='250' y2='150'/%3E%3Cline x1='250' y1='150' x2='350' y2='80'/%3E%3Cline x1='50' y1='50' x2='120' y2='300'/%3E%3Cline x1='120' y1='300' x2='250' y2='150'/%3E%3Ccircle cx='50' cy='50' r='4' fill='%233b82f6'/%3E%3Ccircle cx='250' cy='150' r='6' fill='%236366f1'/%3E%3Ccircle cx='350' cy='80' r='3' fill='%2338bdf8'/%3E%3Ccircle cx='120' cy='300' r='5' fill='%238b5cf6'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 400px;
+  }
+
+  /* Main Layout Grid */
+  .layout-wrapper {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 1280px;
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+    animation: slideFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) ease-out forwards;
+  }
+
+  @media (min-width: 1024px) {
+    .layout-wrapper {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 4rem;
+      padding-top: 1rem;
+    }
+  }
+
+  @keyframes slideFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Left Column */
+  .content-col {
+    flex: 1;
+    max-width: 650px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page-title {
+    font-size: 2.75rem;
+    font-weight: 800;
+    color: #020617;
+    letter-spacing: -0.025em;
+    margin-bottom: 1rem;
+    line-height: 1.1;
+  }
+
+  .intro-text {
+    font-size: 1.05rem;
+    color: #334155;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+    max-width: 90%;
+  }
+
+  .instructions-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .instructions-grid {
+      grid-template-columns: 1fr auto;
+      align-items: start;
+    }
+  }
+
+  .instructions-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .instructions-list h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 1rem;
+  }
+
+  .instructions-list li {
+    position: relative;
+    padding-left: 1.25rem;
+    margin-bottom: 0.75rem;
+    color: #1e293b;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .instructions-list li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #3b82f6;
+    font-weight: bold;
+  }
+
+  .illustration {
+    width: 220px;
+    height: 220px;
+    margin: 0 auto;
+  }
+
+  .metrics-card {
+    background: white;
+    border-radius: 1.5rem;
+    padding: 1.5rem 2rem;
+    margin-top: 2.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .metrics-card h3 {
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 1.5rem;
+  }
+
+  .metrics-flex {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .metric-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: 30%;
+    text-align: center;
+  }
+
+  .metric-icon-wrapper {
+    width: 56px;
+    height: 56px;
+    background: #f8fafc;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+    border: 1px solid #f1f5f9;
+  }
+
+  .metric-icon-wrapper svg {
+    width: 28px;
+    height: 28px;
+    color: #475569;
+  }
+
+  .metric-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  /* Right Column (Tool) */
+  .tool-col {
+    flex: 1;
+    max-width: 480px;
+    width: 100%;
+    align-self: flex-start;
+  }
+
+  .tool-card {
+    background: white;
+    border-radius: 1.5rem;
+    padding: 2.5rem 2rem;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tool-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(90deg, #d946ef, #3b82f6, #06b6d4);
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+
+  .card-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-icon svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .upload-area-wrapper {
+    position: relative;
+    border-radius: 1rem;
+    padding: 3px;
+    /* border thickness */
+    background: linear-gradient(135deg, rgba(217, 70, 239, 0.2), rgba(56, 189, 248, 0.2));
+    margin-bottom: 1.5rem;
+    transition: all 0.3s ease;
+  }
+
+  .upload-area-wrapper:hover {
+    background: linear-gradient(135deg, rgba(217, 70, 239, 0.4), rgba(56, 189, 248, 0.4));
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(56, 189, 248, 0.1);
+  }
+
+  .upload-area {
+    background: #fdfdff;
+    border: 1px dashed rgba(99, 102, 241, 0.3);
+    border-radius: 0.85rem;
+    padding: 3rem 1.5rem;
+    text-align: center;
+    position: relative;
+    height: 100%;
+  }
+
+  .upload-area input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 10;
+  }
+
+  .upload-icon {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid #cbd5e0;
+    color: #64748b;
+    margin-bottom: 1rem;
+    background: white;
+  }
+
+  .upload-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin-bottom: 0.25rem;
+  }
+
+  .upload-subtitle {
+    font-size: 0.85rem;
+    color: #64748b;
+  }
+
+  .preview-container {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .preview-thumbnail {
+    width: 80px;
+    height: 80px;
+    border-radius: 0.5rem;
+    background: white;
+    border: 1px solid #e2e8f0;
+    padding: 4px;
+    object-fit: contain;
+    margin-bottom: 0.5rem;
+  }
+
+  .preview-filename {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .preview-icon {
+    color: #10b981;
+    width: 16px;
+    height: 16px;
+  }
+
+  .btn-analyze {
+    width: 100%;
+    background: linear-gradient(90deg, #9333ea, #3b82f6);
+    color: white;
+    font-weight: 600;
+    font-size: 1.05rem;
+    padding: 1rem;
+    border: none;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-analyze:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+  }
+
+  .btn-analyze:disabled {
+    background: #cbd5e0;
+    box-shadow: none;
+    color: #f1f5f9;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .result-card {
+    margin-top: 1.5rem;
+    background: #f8fafc;
+    border-radius: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #e2e8f0;
+  }
+
+  .result-col h4 {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+  }
+
+  .result-score {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .result-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.375rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .badge-low {
+    background: #22c55e;
+    color: white;
+  }
+
+  .badge-moderate {
+    background: #fef08a;
+    /* yellowish */
+    color: #854d0e;
+  }
+
+  .badge-high {
+    background: #ef4444;
+    color: white;
+  }
+
+  .message-box {
+    margin-bottom: 24px;
+    padding: 16px;
+    background: linear-gradient(to right, #fef2f2, #fee2e2);
+    border: 1px solid #fecaca;
+    border-left: 4px solid #ef4444;
+    border-radius: 0.75rem;
+    color: #7f1d1d;
+    font-size: 0.95rem;
+    text-align: left;
+    animation: slideFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    box-shadow: 0 4px 6px rgba(239, 68, 68, 0.05);
+    position: relative;
+    z-index: 20;
+  }
+</style>
+
+<div class="spiral-page-container">
+  <div class="bg-nodes"></div>
+
+  <div class="layout-wrapper">
+    <!-- Left Col: Instructions & Info -->
+    <div class="content-col">
+      <h1 class="page-title">Voice Tremor Analysis</h1>
+      <p class="intro-text">
+        This AI-powered assessment evaluates your voice recording for signs of Parkinson's disease by analyzing vocal
+        tremors, articulation, and phonation features using advanced machine learning algorithms. Early detection can be
+        crucial for effective management.
+      </p>
+
+      <div class="instructions-grid">
+        <div class="instructions-list">
+          <h3>How to perform the test</h3>
+          <ul>
+            <li>Find a quiet environment with minimal background noise.</li>
+            <li>Use a high-quality microphone if possible, or speak close to your device.</li>
+            <li>Sustain a vowel sound (like 'ahhhhh') clearly for 5-10 seconds.</li>
+            <li>Speak at a normal conversational volume and steady pace.</li>
+          </ul>
+        </div>
+
+        <!-- Illustration matching the design -->
+        <div class="illustration">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <g transform="translate(100, 100) scale(1.1)">
+              <!-- Sound waves back -->
+              <path d="M-40, -10 Q-50, -20 -40, -30" fill="none" stroke="#38bdf8" stroke-width="4"
+                stroke-linecap="round" />
+              <path d="M40, -10 Q50, -20 40, -30" fill="none" stroke="#38bdf8" stroke-width="4"
+                stroke-linecap="round" />
+              <path d="M-50, 0 Q-65, -15 -50, -30" fill="none" stroke="#d946ef" stroke-width="4"
+                stroke-linecap="round" />
+              <path d="M50, 0 Q65, -15 50, -30" fill="none" stroke="#d946ef" stroke-width="4" stroke-linecap="round" />
+
+              <!-- Mic stand base -->
+              <path d="M-30,70 L30,70" stroke="#cbd5e0" stroke-width="6" stroke-linecap="round" />
+              <!-- Mic stand stem -->
+              <line x1="0" y1="70" x2="0" y2="40" stroke="#cbd5e0" stroke-width="6" stroke-linecap="round" />
+              <!-- Mic holder ring -->
+              <path d="M-25,10 A 25 25 0 0 0 25 10" fill="none" stroke="#94a3b8" stroke-width="5"
+                stroke-linecap="round" />
+              <line x1="0" y1="35" x2="0" y2="40" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />
+
+              <!-- Mic Body -->
+              <rect x="-16" y="-35" width="32" height="60" rx="16" fill="#3b82f6" />
+              <!-- Mic Grille -->
+              <path d="M-16,-15 C-16,-30 16,-30 16,-15 V5 C16,20 -16,20 -16,5 Z" fill="#2563eb" />
+              <path d="M-12,-15 C-12,-26 12,-26 12,-15 V5 C12,16 -12,16 -12,5 Z" fill="#6366f1" />
+              <path d="M-8,-15 C-8,-22 8,-22 8,-15 V5 C8,12 -8,12 -8,5 Z" fill="#818cf8" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metrics-card">
+        <h3>AI analysis evaluates</h3>
+        <div class="metrics-flex">
+          <div class="metric-item">
+            <div class="metric-icon-wrapper">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <span class="metric-label">Vocal Tremor</span>
+          </div>
+          <div class="metric-item">
+            <div class="metric-icon-wrapper">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+            </div>
+            <span class="metric-label">Articulation</span>
+          </div>
+          <div class="metric-item">
+            <div class="metric-icon-wrapper">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15.536 8.464a5 5 0 010 7.072M17.846 6.154a8 8 0 010 11.692M20.156 3.844a11 11 0 010 16.312M12 18H8V6h4l4-4v20l-4-4z" />
+              </svg>
+            </div>
+            <span class="metric-label">Phonation</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Col: Interactive Tool Area -->
+    <div class="tool-col">
+
+      {% if messages %}
+      <div class="message-box">
+        {% for message in messages %}
+        <div>{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="tool-card">
+        <div class="card-icon">
+          <!-- Icon matching the design -->
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <path d="M30 40 V60 M40 30 V70 M50 20 V80 M60 30 V70 M70 40 V60" fill="none" stroke="#7e22ce"
+              stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M15 50 L85 50" stroke="#cbd5e0" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 4" />
+          </svg>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" action="{% url 'voice_upload' %}"
+          onsubmit="startLoading(event)">
+          {% csrf_token %}
+
+          <div class="upload-area-wrapper">
+            <div class="upload-area" id="dropZone">
+              <input type="file" name="audio_file" id="fileInput" accept="audio/*" required
+                onchange="handleFileSelect(event)">
+
+              <div id="uploadContent">
+                <div class="upload-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                  </svg>
+                </div>
+                <div class="upload-title">Drag and drop your audio here</div>
+                <div class="upload-subtext">Supports MP3, WAV, M4A</div>
+              </div>
+
+              <!-- This replaces uploadContent when file is selected -->
+              <div class="preview-container" id="previewContainer" style="width: 100%;">
+                <div class="preview-filename mb-4">
+                  <svg class="preview-icon inline-block mr-1" fill="currentColor" viewBox="0 0 20 20"
+                    style="width: 16px;">
+                    <path fill-rule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                      clip-rule="evenodd" />
+                  </svg>
+                  <span id="fileName">audio.mp3</span>
+                </div>
+                <div
+                  style="width: 100%; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); background-color: #f1f5f9;">
+                  <audio id="audioPlayer" controls
+                    style="width: 100%; height: 48px; outline: none; display: block;"></audio>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-analyze" id="submitBtn" disabled>
+            <span class="loading-spinner" id="spinner"></span>
+            <span id="btnText">Analyze Voice Audio</span>
+          </button>
+        </form>
+
+        {% if result %}
+        <div class="result-card">
+          <div class="result-col flex-1">
+            <h4>Assessment Result</h4>
+            <div class="result-score">{{ result }}</div>
+          </div>
+          <div class="result-col text-right inline-flex gap-2">
+            <div class="text-right">
+              <h4 class="mb-1">Parkinson's Risk</h4>
+              {% if 'parkinson' in result|lower or 'detected' in result|lower or 'high' in result|lower %}
+              <span class="result-badge badge-high">High</span>
+              {% elif 'low' in result|lower or 'healthy' in result|lower or 'normal' in result|lower %}
+              <span class="result-badge badge-low">Low</span>
+              {% else %}
+              <span class="result-badge badge-moderate">Moderate</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <!-- Blank state matching the mockup -->
+        <div class="result-card opacity-50">
+          <div class="result-col">
+            <h4>AI Confidence Score</h4>
+            <div class="result-score text-gray-300">--%</div>
+          </div>
+          <div class="result-col text-right">
+            <h4 class="mb-1">Parkinson's Risk</h4>
+            <div>
+              <span class="result-badge badge-low opacity-50">Low</span>
+              <span class="result-badge badge-moderate opacity-50 ml-1">Moderate</span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const previewContainer = document.getElementById('previewContainer');
+  const audioPlayer = document.getElementById('audioPlayer');
+  const uploadContent = document.getElementById('uploadContent');
+  const submitBtn = document.getElementById('submitBtn');
+  const fileNameDisplay = document.getElementById('fileName');
+
+  // Drag and drop setup
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, preventDefaults, false);
+  });
+
+  function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    let dt = e.dataTransfer;
+    let files = dt.files;
+    if (files.length > 0 && files[0].type.startsWith('audio/')) {
+      fileInput.files = files;
+      updatePreview(files[0]);
+    }
+  });
+
+  function handleFileSelect(event) {
+    if (event.target.files.length > 0) {
+      updatePreview(event.target.files[0]);
+    } else {
+      resetPreview();
+    }
+  }
+
+  function updatePreview(file) {
+    if (file) {
+      audioPlayer.src = URL.createObjectURL(file);
+      fileNameDisplay.innerText = file.name;
+      uploadContent.style.display = 'none';
+      previewContainer.style.display = 'flex'; // changed to flex
+
+      submitBtn.disabled = false;
+    }
+  }
+
+  function resetPreview() {
+    audioPlayer.src = '';
+    fileNameDisplay.innerText = '';
+    uploadContent.style.display = 'block';
+    previewContainer.style.display = 'none';
+    submitBtn.disabled = true;
+  }
+
+  function startLoading(e) {
+    document.getElementById('btnText').innerText = 'Analyzing...';
+    document.getElementById('spinner').style.display = 'inline-block';
+    setTimeout(() => {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.9';
+      submitBtn.style.cursor = 'not-allowed';
+    }, 10);
+  }
+
+  window.addEventListener('load', () => {
+    if (fileInput && fileInput.files && fileInput.files.length > 0) {
+      updatePreview(fileInput.files[0]);
+    }
+  });
+</script>
+{% endblock %}

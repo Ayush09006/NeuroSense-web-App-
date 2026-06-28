@@ -1,0 +1,71 @@
+# Python Environments
+.venv/
+venv/
+ENV/
+env/
+.env
+
+# Python Cache & Build Artifacts
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Django Specific
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
+staticfiles/
+**/media/
+
+# React Native & Node.js
+node_modules/
+.expo/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Android Build Outputs
+**/android/app/build/
+**/android/build/
+**/android/local.properties
+**/.gradle/
+**/android/.gradle/
+
+# iOS Build Outputs
+**/ios/build/
+**/ios/Pods/
+**/ios/DerivedData/
+**/*.xcworkspace/
+**/*.xcodeproj/xcuserdata/
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS Specific
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets and Keys
+*.key
